@@ -28565,7 +28565,11 @@ function openGameInfoModal(html) {
         return;
     }
 
-    content.innerHTML = html;
+  stopBankMedia();
+
+content.innerHTML = html;
+
+bindBankMedia();
 
     /* Повернення доступне на всіх екранах Банку. */
 
@@ -30821,6 +30825,280 @@ if (product.id === "deposit_growing") {
 
    
 }
+
+
+/* =========================================================
+   BANK MEDIA — АУДІО ТА ВІДЕО БАНКІВСЬКИХ КАРТОК
+========================================================= */
+
+const BANK_AUDIO_AVAILABLE = [
+    1, 2, 3, 4, 5, 6
+];
+
+const BANK_VIDEO_AVAILABLE = [
+    1
+];
+
+function renderBankMedia(cardNumber) {
+
+    const number = Number(cardNumber);
+
+    const fileNumber =
+        String(number).padStart(2, "0");
+
+    const hasAudio =
+        BANK_AUDIO_AVAILABLE.includes(number);
+
+    const hasVideo =
+        BANK_VIDEO_AVAILABLE.includes(number);
+
+    if (!hasAudio && !hasVideo) {
+        return "";
+    }
+
+    return `
+
+        <div class="bank-media-panel">
+
+            <div class="bank-media-buttons">
+
+                ${hasAudio ? `
+                    <button
+                        type="button"
+                        class="bank-media-btn"
+                        data-bank-media="audio"
+                        aria-expanded="false"
+                    >
+                        🔊 Прослухати
+                    </button>
+                ` : ""}
+
+                ${hasVideo ? `
+                    <button
+                        type="button"
+                        class="bank-media-btn"
+                        data-bank-media="video"
+                        aria-expanded="false"
+                    >
+                        ▶ Як це працює?
+                    </button>
+                ` : ""}
+
+            </div>
+
+            ${hasAudio ? `
+                <audio
+                    class="bank-media-audio"
+                    preload="none"
+                    src="assets/audio/bank_${fileNumber}.wav"
+                    hidden
+                ></audio>
+            ` : ""}
+
+            ${hasVideo ? `
+                <div class="bank-media-video-wrap" hidden>
+
+                    <video
+                        class="bank-media-video"
+                        src="assets/video/bank_${fileNumber}.mp4"
+                        preload="none"
+                        controls
+                        playsinline
+                    ></video>
+
+                </div>
+            ` : ""}
+
+        </div>
+
+    `;
+
+}
+
+
+function stopBankMedia() {
+
+    document.querySelectorAll(
+        ".bank-media-audio, .bank-media-video"
+    ).forEach(media => {
+
+        media.pause();
+
+        try {
+            media.currentTime = 0;
+        } catch (error) {
+            // Медіафайл ще не завантажено.
+        }
+
+    });
+
+}
+
+
+function bindBankMedia() {
+
+    document.querySelectorAll(
+        ".bank-media-panel"
+    ).forEach(panel => {
+
+        const audio =
+            panel.querySelector(".bank-media-audio");
+
+        const video =
+            panel.querySelector(".bank-media-video");
+
+        const videoWrap =
+            panel.querySelector(".bank-media-video-wrap");
+
+        const audioButton =
+            panel.querySelector('[data-bank-media="audio"]');
+
+        const videoButton =
+            panel.querySelector('[data-bank-media="video"]');
+
+
+        function resetAudioButton() {
+
+            if (!audioButton) return;
+
+            audioButton.textContent = "🔊 Прослухати";
+
+            audioButton.classList.remove("is-active");
+
+            audioButton.setAttribute(
+                "aria-expanded", "false"
+            );
+
+        }
+
+
+        function closeVideo() {
+
+            if (video) {
+                video.pause();
+            }
+
+            if (videoWrap) {
+                videoWrap.hidden = true;
+            }
+
+            if (videoButton) {
+
+                videoButton.textContent =
+                    "▶ Як це працює?";
+
+                videoButton.classList.remove("is-active");
+
+                videoButton.setAttribute(
+                    "aria-expanded", "false"
+                );
+
+            }
+
+        }
+
+
+        if (audio && audioButton) {
+
+            audioButton.addEventListener("click", () => {
+
+                if (!audio.paused) {
+                    audio.pause();
+                    return;
+                }
+
+                closeVideo();
+
+                audio.play().catch(error => {
+
+                    resetAudioButton();
+
+                    console.warn(
+                        "Помилка відтворення аудіо:",
+                        error
+                    );
+
+                });
+
+            });
+
+            audio.addEventListener("play", () => {
+
+                audioButton.textContent = "⏸ Пауза";
+
+                audioButton.classList.add("is-active");
+
+                audioButton.setAttribute(
+                    "aria-expanded", "true"
+                );
+
+            });
+
+            audio.addEventListener(
+                "pause",
+                resetAudioButton
+            );
+
+            audio.addEventListener("ended", () => {
+
+                audio.currentTime = 0;
+
+                resetAudioButton();
+
+            });
+
+        }
+
+
+        if (video && videoButton && videoWrap) {
+
+            videoButton.addEventListener("click", () => {
+
+                if (!videoWrap.hidden) {
+                    closeVideo();
+                    return;
+                }
+
+                if (audio) {
+                    audio.pause();
+                }
+
+                videoWrap.hidden = false;
+
+                videoButton.textContent =
+                    "✕ Закрити відео";
+
+                videoButton.classList.add("is-active");
+
+                videoButton.setAttribute(
+                    "aria-expanded", "true"
+                );
+
+                video.play().catch(error => {
+
+                    console.warn(
+                        "Помилка відтворення відео:",
+                        error
+                    );
+
+                });
+
+            });
+
+            video.addEventListener("play", () => {
+
+                if (audio) {
+                    audio.pause();
+                }
+
+            });
+
+        }
+
+    });
+
+}
+
 /* =========================================================
    145.2.1. ІНФОРМАЦІЯ ПРО БАНКІВСЬКИЙ ПРОДУКТ
 
@@ -30857,9 +31135,11 @@ function showBankProductInfo(
                 ${product.name}
             </h2>
 
-            <p>
-                ${product.description}
-            </p>
+          <p>
+    ${product.description}
+</p>
+
+${renderBankMedia(card?.number)}
 
             <div class="decision-card-task">
                 ${
@@ -31003,10 +31283,11 @@ function showBankCard(
                 ${card.title}
             </h2>
 
-            <p>
-                ${card.story || ""}
-            </p>
+           <p>
+    ${card.story || ""}
+</p>
 
+${renderBankMedia(card.number)}
             <div class="decision-card-task">
 
                 <strong>
@@ -35273,6 +35554,9 @@ function showGameJournal() {
 ========================================================= */
 
 function closeGameInfoModal() {
+   function closeGameInfoModal() {
+
+    stopBankMedia();
 
     /*
        Якщо Банк відкритий із картки,
