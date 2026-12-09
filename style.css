@@ -5670,3 +5670,83 @@ button {
     transform:
         translate(-50%, 0);
 }
+
+
+
+/* =========================================================
+   BANK MEDIA — АУДІО ТА ВІДЕО
+========================================================= */
+
+.bank-media-panel {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 16px 0;
+    padding: 12px;
+    border: 1px solid rgba(255, 215, 0, 0.25);
+    border-radius: 16px;
+    background: rgba(255, 215, 0, 0.06);
+}
+
+.bank-media-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.bank-media-btn {
+    flex: 1 1 140px;
+    min-height: 44px;
+    padding: 12px 16px;
+    border: 1px solid #ffdf00;
+    border-radius: 12px;
+    background: #ffdf00;
+    color: #171717;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+        background 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.bank-media-btn:hover {
+    background: #ffed55;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(255, 215, 0, 0.2);
+}
+
+.bank-media-btn:active {
+    transform: scale(0.98);
+}
+
+.bank-media-btn.is-active {
+    background: #222;
+    color: #ffdf00;
+    border-color: #ffdf00;
+}
+
+.bank-media-video-wrap {
+    width: 100%;
+    margin-top: 14px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #000;
+}
+
+.bank-media-video-wrap[hidden],
+.bank-media-audio[hidden] {
+    display: none !important;
+}
+
+.bank-media-video {
+    display: block;
+    width: 100%;
+    max-height: 380px;
+    object-fit: contain;
+    background: #000;
+}
+
