@@ -35554,7 +35554,6 @@ function showGameJournal() {
 ========================================================= */
 
 function closeGameInfoModal() {
-   function closeGameInfoModal() {
 
     stopBankMedia();
 
