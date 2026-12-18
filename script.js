@@ -2098,21 +2098,21 @@ function addFinancialLog({
 
 function setScreen(html) {
 
-    app.innerHTML =
-        html;
+    const helloAudio =
+        document.getElementById("raifikHelloAudio");
 
-   /* =====================================================
-   АВТОМАТИЧНІ ПІДКАЗКИ СЛОВНИЧКА
-===================================================== */
+    if (helloAudio) {
+        helloAudio.pause();
+        helloAudio.currentTime = 0;
+    }
 
-applyGlossaryTooltips(app);
+    app.innerHTML = html;
+
+    applyGlossaryTooltips(app);
 
     window.scrollTo({
-
         top: 0,
-
         behavior: "instant"
-
     });
 
 }
@@ -2728,7 +2728,27 @@ function showNameScreen() {
 
     `);
 
+/* =====================================================
+   ОЗВУЧКА ПРИВІТАННЯ РАЙФИКА
+===================================================== */
 
+const helloAudio = new Audio(
+    "assets/audio/hello.wav"
+);
+
+helloAudio.id = "raifikHelloAudio";
+helloAudio.hidden = true;
+
+app.appendChild(helloAudio);
+
+helloAudio.play().catch(error => {
+    console.warn(
+        "Озвучка Райфика:",
+        error
+    );
+});
+
+   
     const input =
         document.getElementById(
             "playerNameInput"
@@ -30828,7 +30848,13 @@ if (product.id === "deposit_growing") {
    завантаження відповідного нового WAV.
 ========================================================= */
 
-const BANK_AUDIO_AVAILABLE = [];
+const BANK_AUDIO_AVAILABLE = [
+    1, 2, 3, 4, 5, 6,
+    7, 8, 9, 10, 11, 12,
+    13, 14, 15, 16, 17, 18,
+    19, 20, 21, 22, 23, 24
+];
+
 
 function renderBankMedia(cardNumber) {
 
@@ -30838,8 +30864,10 @@ function renderBankMedia(cardNumber) {
         return "";
     }
 
-    const fileNumber =
-        String(number).padStart(2, "0");
+    const fileName =
+        number === 24
+            ? "bank_24_.mp3"
+            : `bank_${number}.wav`;
 
     return `
 
@@ -30861,7 +30889,7 @@ function renderBankMedia(cardNumber) {
             <audio
                 class="bank-media-audio"
                 preload="none"
-                src="assets/audio/bank_${fileNumber}.wav"
+                src="assets/audio/${fileName}"
                 hidden
             ></audio>
 
@@ -30870,7 +30898,6 @@ function renderBankMedia(cardNumber) {
     `;
 
 }
-
 
 function stopBankMedia() {
 
