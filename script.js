@@ -2145,8 +2145,8 @@ function startCvDiceSound() {
     stopCvDiceSound();
     try {
         const audio = new Audio("assets/audio/kybuk.mp3");
-        audio.volume = 0.45;
-        audio.muted = cvAudio.muted;
+        audio.volume = cvAudio.effectsVolume;
+audio.muted = cvAudio.effectsMuted;
         audio.loop = false;
         cvDiceAudio = audio;
         const playing = audio.play();
@@ -29806,52 +29806,454 @@ function validateGameData() {
    МОЖНА ЗАВЕРШИТИ ХІД.
 ========================================================= */
 
-
 /* =========================================================
-   146. CV ЖИТТЯ — ЗВУК, СПОВІЩЕННЯ, СТАТИСТИКА ТА ГРАМОТИ
-   Всі суми тут відображають фактичні операції, а не змінюють механіку.
+   НАЛАШТУВАННЯ ЗВУКУ
+
+   1. Фонова музика
+   2. Сповіщення та звуки гри
+   3. Озвучка Райфика
+
+   Незалежне керування гучністю.
+   Збереження налаштувань у браузері.
 ========================================================= */
+
 const CV_SOUND_KEY = "cv-life-audio-v1";
 const CV_SAVE_KEY = "cv-life-progress-v1";
-const CV_TEST_MODE = (() => { try { return new URLSearchParams(location.search).get("cvtest")==="1"; } catch { return false; } })();
-const cvAudio = {music:null, volume:.25, muted:false, started:false, foreground:new Set(), effects:new Set()};
-try { const a=JSON.parse(localStorage.getItem(CV_SOUND_KEY)||"null"); if(a){cvAudio.volume=Math.min(1,Math.max(0,Number(a.volume)||0));cvAudio.muted=!!a.muted;} } catch {}
-function cvPersistAudio(){try{localStorage.setItem(CV_SOUND_KEY,JSON.stringify({volume:cvAudio.volume,muted:cvAudio.muted}));}catch{}}
-function cvSyncAudio(){
-    if(cvAudio.music){cvAudio.music.volume=cvAudio.volume*(cvAudio.foreground.size ? .22 : 1);cvAudio.music.muted=cvAudio.muted;}
-    for(const a of [...cvAudio.foreground,...cvAudio.effects])a.muted=cvAudio.muted;
-    if(cvDiceAudio)cvDiceAudio.muted=cvAudio.muted;
-    document.querySelectorAll(".bank-media-audio").forEach(a=>a.muted=cvAudio.muted);
-    const btn=document.getElementById("cvMuteSound");if(btn){btn.textContent=cvAudio.muted?"🔇":"🔊";btn.setAttribute("aria-pressed",String(cvAudio.muted));}
-}
-function cvStartMusic(){
-    if(!cvAudio.music){try{cvAudio.music=new Audio("assets/audio/funky-motion.mp3");cvAudio.music.loop=true;cvAudio.music.preload="auto";}catch{return;}}
-    cvAudio.started=true;cvSyncAudio();
-    if(!cvAudio.muted){try{cvAudio.music.play()?.catch(()=>{});}catch{}}
-}
-function cvTrackVoice(a){
-    if(!a||typeof a.addEventListener!=="function")return;
-    a.muted=cvAudio.muted;
-    if(a.cvVoiceBound)return;a.cvVoiceBound=true;
-    const start=()=>{cvAudio.foreground.add(a);cvSyncAudio();};
-    const end=()=>{cvAudio.foreground.delete(a);cvSyncAudio();};
-    a.addEventListener("play",start);a.addEventListener("pause",end);a.addEventListener("ended",end);a.addEventListener("error",end);
-    if(!a.paused)start();
-}
-function cvPlayEffect(file){
-    if(cvAudio.muted)return;
-    try { const a=new Audio("assets/audio/"+file);a.volume=.5;cvAudio.effects.add(a);const stop=()=>cvAudio.effects.delete(a);a.addEventListener?.("ended",stop);a.addEventListener?.("error",stop);a.play()?.catch(stop); }catch{}
-}
-function cvInstallSoundControls(){
-    if(document.getElementById("cvAudioControls"))return;
-    const bar=document.createElement("div");bar.id="cvAudioControls";bar.className="cv-audio-controls";
-    bar.innerHTML='<button type="button" id="cvMuteSound" aria-label="Вимкнути або увімкнути звук">🔊</button><label for="cvMusicVolume">Музика</label><input id="cvMusicVolume" type="range" min="0" max="100" value="'+Math.round(cvAudio.volume*100)+'" aria-label="Гучність музики">';
-    document.body.append(bar);
-    document.getElementById("cvMuteSound")?.addEventListener("click",()=>{cvAudio.muted=!cvAudio.muted;cvPersistAudio();cvSyncAudio();if(!cvAudio.muted)cvStartMusic();});
-    document.getElementById("cvMusicVolume")?.addEventListener("input",e=>{cvAudio.volume=Number(e.target.value)/100;cvPersistAudio();cvSyncAudio();if(cvAudio.started&&!cvAudio.muted&&cvAudio.music?.paused)cvStartMusic();});
-    cvSyncAudio();
+
+const CV_TEST_MODE = (() => {
+    try {
+        return new URLSearchParams(location.search)
+            .get("cvtest") === "1";
+    } catch {
+        return false;
+    }
+})();
+
+const cvAudio = {
+
+    music: null,
+    started: false,
+
+    foreground: new Set(),
+    effects: new Set(),
+
+    musicVolume: 0.25,
+    effectsVolume: 0.50,
+    voiceVolume: 1,
+
+    musicMuted: false,
+    effectsMuted: false,
+    voiceMuted: false
+
+};
+
+
+/* Обмеження гучності */
+
+function cvLimitVolume(value, fallback) {
+
+    if (
+        value == null ||
+        !Number.isFinite(Number(value))
+    ) {
+        return fallback;
+    }
+
+    return Math.max(0, Math.min(1, Number(value)));
 }
 
+
+/* Відновлення збережених налаштувань */
+
+try {
+
+    const saved = JSON.parse(
+        localStorage.getItem(CV_SOUND_KEY) || "null"
+    );
+
+    if (saved) {
+
+        cvAudio.musicVolume = cvLimitVolume(
+            saved.musicVolume ?? saved.volume, 0.25
+        );
+
+        cvAudio.effectsVolume = cvLimitVolume(
+            saved.effectsVolume, 0.50
+        );
+
+        cvAudio.voiceVolume = cvLimitVolume(
+            saved.voiceVolume, 1
+        );
+
+        cvAudio.musicMuted = Boolean(
+            saved.musicMuted ?? saved.muted
+        );
+
+        cvAudio.effectsMuted = Boolean(
+            saved.effectsMuted ?? saved.muted
+        );
+
+        cvAudio.voiceMuted = Boolean(
+            saved.voiceMuted ?? saved.muted
+        );
+
+    }
+
+} catch {}
+
+
+/* Збереження налаштувань */
+
+function cvPersistAudio() {
+
+    try {
+
+        const settings = {};
+
+        for (const channel of ["music", "effects", "voice"]) {
+
+            settings[channel + "Volume"] =
+                cvAudio[channel + "Volume"];
+
+            settings[channel + "Muted"] =
+                cvAudio[channel + "Muted"];
+
+        }
+
+        localStorage.setItem(
+            CV_SOUND_KEY,
+            JSON.stringify(settings)
+        );
+
+    } catch {}
+
+}
+
+
+/* Синхронізація звукових каналів */
+
+function cvSyncAudio() {
+
+    const speaking =
+        cvAudio.foreground.size > 0 &&
+        !cvAudio.voiceMuted &&
+        cvAudio.voiceVolume > 0;
+
+    // Приглушення музики під час озвучування.
+
+    if (cvAudio.music) {
+
+        cvAudio.music.volume =
+            cvAudio.musicVolume * (speaking ? 0.22 : 1);
+
+        cvAudio.music.muted =
+            cvAudio.musicMuted;
+
+    }
+
+    // Звуки фінансових операцій та святкування.
+
+    for (const audio of cvAudio.effects) {
+
+        audio.volume = cvAudio.effectsVolume;
+        audio.muted = cvAudio.effectsMuted;
+
+    }
+
+    // Звук кубика.
+
+    if (cvDiceAudio) {
+
+        cvDiceAudio.volume = cvAudio.effectsVolume;
+        cvDiceAudio.muted = cvAudio.effectsMuted;
+
+    }
+
+    // Озвучення правил і карток.
+
+    const voices = new Set([
+        ...cvAudio.foreground,
+        ...document.querySelectorAll(".bank-media-audio")
+    ]);
+
+    for (const audio of voices) {
+
+        audio.volume = cvAudio.voiceVolume;
+        audio.muted = cvAudio.voiceMuted;
+
+    }
+
+}
+
+
+/* Фонова музика */
+
+function cvStartMusic() {
+
+    if (!cvAudio.music) {
+
+        try {
+
+            cvAudio.music = new Audio(
+                "assets/audio/funky-motion.mp3"
+            );
+
+            cvAudio.music.loop = true;
+            cvAudio.music.preload = "auto";
+
+        } catch {
+            return;
+        }
+
+    }
+
+    cvAudio.started = true;
+
+    cvSyncAudio();
+
+    if (!cvAudio.musicMuted) {
+
+        try {
+            cvAudio.music.play()?.catch(() => {});
+        } catch {}
+
+    }
+
+}
+
+
+/* Озвучка Райфика */
+
+function cvTrackVoice(audio) {
+
+    if (
+        !audio ||
+        typeof audio.addEventListener !== "function"
+    ) return;
+
+    audio.volume = cvAudio.voiceVolume;
+    audio.muted = cvAudio.voiceMuted;
+
+    if (audio.cvVoiceBound) return;
+
+    audio.cvVoiceBound = true;
+
+    const start = () => {
+
+        cvAudio.foreground.add(audio);
+
+        cvSyncAudio();
+
+    };
+
+    const end = () => {
+
+        cvAudio.foreground.delete(audio);
+
+        cvSyncAudio();
+
+    };
+
+    audio.addEventListener("play", start);
+    audio.addEventListener("pause", end);
+    audio.addEventListener("ended", end);
+    audio.addEventListener("error", end);
+
+    if (!audio.paused) start();
+
+}
+
+
+/* Звукові сповіщення */
+
+function cvPlayEffect(file) {
+
+    if (
+        cvAudio.effectsMuted ||
+        cvAudio.effectsVolume === 0
+    ) return;
+
+    try {
+
+        const audio = new Audio(
+            "assets/audio/" + file
+        );
+
+        audio.volume = cvAudio.effectsVolume;
+
+        cvAudio.effects.add(audio);
+
+        const stop = () => cvAudio.effects.delete(audio);
+
+        audio.addEventListener("ended", stop);
+        audio.addEventListener("error", stop);
+
+        audio.play()?.catch(stop);
+
+    } catch {}
+
+}
+
+
+/* Панель налаштування звуку */
+
+function cvInstallSoundControls() {
+
+    if (document.getElementById("cvAudioControls")) return;
+
+    const bar = document.createElement("details");
+
+    bar.id = "cvAudioControls";
+    bar.className = "cv-audio-controls";
+
+    const channels = [
+
+        ["music", "🎵 Фонова музика"],
+
+        ["effects", "🔔 Сповіщення та звуки гри"],
+
+        ["voice", "🎙️ Озвучка Райфика"]
+
+    ];
+
+    bar.innerHTML = `
+
+        <summary
+            title="Налаштування звуку"
+            aria-label="Налаштування звуку"
+        >
+            ⚙️
+        </summary>
+
+        <div class="cv-audio-panel">
+
+            <strong>Налаштування звуку</strong>
+
+            ${channels.map(([key, title]) => {
+
+                const value = Math.round(
+                    cvAudio[key + "Volume"] * 100
+                );
+
+                return `
+
+                    <div class="cv-audio-row">
+
+                        <label class="cv-audio-switch">
+
+                            <span>${title}</span>
+
+                            <input
+                                type="checkbox"
+                                data-cv-audio-toggle="${key}"
+                                ${cvAudio[key + "Muted"] ? "" : "checked"}
+                            >
+
+                        </label>
+
+                        <div class="cv-audio-slider">
+
+                            <input
+                                type="range"
+                                min="0"
+                                max="100"
+                                value="${value}"
+                                data-cv-audio-volume="${key}"
+                                aria-label="${title} — гучність"
+                            >
+
+                            <output>${value}%</output>
+
+                        </div>
+
+                    </div>
+
+                `;
+
+            }).join("")}
+
+        </div>
+
+    `;
+
+    document.body.append(bar);
+
+
+    /* Увімкнення та вимкнення каналів */
+
+    bar.querySelectorAll(
+        "[data-cv-audio-toggle]"
+    ).forEach(input => {
+
+        input.addEventListener("change", () => {
+
+            const key = input.dataset.cvAudioToggle;
+
+            cvAudio[key + "Muted"] = !input.checked;
+
+            cvPersistAudio();
+            cvSyncAudio();
+
+            if (
+                key === "music" &&
+                input.checked &&
+                cvAudio.started
+            ) {
+
+                cvStartMusic();
+
+            }
+
+        });
+
+    });
+
+
+    /* Регулювання гучності */
+
+    bar.querySelectorAll(
+        "[data-cv-audio-volume]"
+    ).forEach(input => {
+
+        input.addEventListener("input", () => {
+
+            const key = input.dataset.cvAudioVolume;
+
+            cvAudio[key + "Volume"] =
+                Number(input.value) / 100;
+
+            input.nextElementSibling.textContent =
+                input.value + "%";
+
+            cvPersistAudio();
+            cvSyncAudio();
+
+        });
+
+    });
+
+
+    /* Закриття панелі */
+
+    document.addEventListener("click", event => {
+
+        if (!bar.contains(event.target)) {
+            bar.open = false;
+        }
+
+    });
+
+    document.addEventListener("keydown", event => {
+
+        if (event.key === "Escape") {
+            bar.open = false;
+        }
+
+    });
+
+    cvSyncAudio();
+
+}
 /* 146.1. Банківські push-сповіщення. Одне повідомлення на запис журналу. */
 const cvMoneyNotices=[];let cvMoneyNoticeRunning=false;
 function cvNotifyMoney(operation){
