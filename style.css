@@ -6014,3 +6014,9 @@ button {
     }
 
 }
+
+/* Не перекриваємо кнопку «Назад» */
+
+body:has(.screen-back-button) #cvAudioControls {
+    top: 72px;
+}
