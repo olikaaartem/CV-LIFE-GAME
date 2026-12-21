@@ -29950,31 +29950,183 @@ function cvCelebrateDream(){
     document.body.append(layer);setTimeout(()=>layer.remove?.(),4500);
 }
 /* 146.5. Грамота: динамічний друкований макет із затвердженим Райфиком. */
-function cvDrawCertificate(canvas,player,stats,award){
-    return new Promise(resolve=>{
-        if(!stats.dreams||CV_TEST_MODE){resolve(false);return;}
-        const ctx=canvas.getContext("2d");if(!ctx){resolve(false);return;}
-        canvas.width=1491;canvas.height=1055;
-        const render=image=>{
-            ctx.fillStyle="#fff9e8";ctx.fillRect(0,0,1491,1055);
-            if(image){ctx.drawImage(image,865,20,606,1010,865,20,606,1010);}
-            ctx.strokeStyle="#dfb900";ctx.lineWidth=6;ctx.strokeRect(18,18,1455,1019);ctx.strokeStyle="#1c1c1c";ctx.lineWidth=2;ctx.strokeRect(29,29,1433,997);
-            const center=447;
-            function line(text,y,size,color="#141414",weight="bold",max=780){
-                ctx.font=weight+" "+size+"px Arial,sans-serif";
-                while(ctx.measureText(text).width>max&&size>16){size--;ctx.font=weight+" "+size+"px Arial,sans-serif";}
-                ctx.textAlign="center";ctx.fillStyle=color;ctx.fillText(text,center,y);
+function cvDrawCertificate(canvas, player, stats, award) {
+    return new Promise(resolve => {
+
+        if (!stats.dreams || CV_TEST_MODE || !award) {
+            resolve(false);
+            return;
+        }
+
+        canvas.width = 1491;
+        canvas.height = 1055;
+
+        const ctx = canvas.getContext("2d");
+
+        if (!ctx) {
+            resolve(false);
+            return;
+        }
+
+        // Автоматичний підбір розміру тексту
+
+        function drawText(value, x, y, size, maxWidth, weight = "bold") {
+
+            const text = String(value ?? "");
+
+            ctx.font = `${weight} ${size}px Arial, sans-serif`;
+
+            while (
+                ctx.measureText(text).width > maxWidth &&
+                size > 16
+            ) {
+                size--;
+                ctx.font = `${weight} ${size}px Arial, sans-serif`;
             }
-            function wrap(text,y,max=725,size=32){ctx.font="italic "+size+"px Arial,sans-serif";let row="",rows=[];for(const word of text.split(" ")){const n=row?row+" "+word:word;if(ctx.measureText(n).width>max&&row){rows.push(row);row=word;}else row=n;}if(row)rows.push(row);rows.slice(0,4).forEach((r,i)=>line(r,y+i*(size+7),size,"#222","italic",max));}
-            ctx.fillStyle="#ffdc00";ctx.fillRect(85,58,725,112);line("CV ЖИТТЯ",144,86);line("Люби. Мрій. Дій.",201,30);
-            line("ГРАМОТА",322,101);line("Нагороджується",388,38,"#252525","normal");
-            line(player.name||"Гравець",484,76);
-            ctx.fillStyle="#ffdc00";ctx.fillRect(68,514,758,94);line(award.name,578,52,"#151515","bold",720);wrap(award.reason,661);
-            const metrics=[[stats.dreams,["Здійснено","Мрій"]],[stats.products,["Банківських","продуктів"]],[stats.career,["Рівень","кар’єри"]]];
-            ctx.textAlign="center";metrics.forEach(([n,label],i)=>{const x=175+i*270;ctx.font="bold 58px Arial";ctx.fillStyle="#171717";ctx.fillText(n,x,883);ctx.font="bold 23px Arial";label.forEach((word,row)=>ctx.fillText(word,x,920+row*25));if(i<2){ctx.fillStyle="#e7bf00";ctx.fillRect(x+134,827,3,116);}});
-            line("Твій шлях. Твої рішення. Твій успіх.",991,29);resolve(true);
+
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = "#171717";
+
+            ctx.fillText(text, x, y, maxWidth);
+        }
+
+        // Пояснення номінації
+
+        function drawReason(value) {
+
+            const words = String(value ?? "").split(/\s+/);
+
+            let rows;
+            let size = 30;
+
+            do {
+
+                ctx.font = `italic ${size}px Arial, sans-serif`;
+
+                rows = [];
+
+                let row = "";
+
+                for (const word of words) {
+
+                    const next = row ? row + " " + word : word;
+
+                    if (
+                        row &&
+                        ctx.measureText(next).width > 690
+                    ) {
+                        rows.push(row);
+                        row = word;
+                    } else {
+                        row = next;
+                    }
+                }
+
+                if (row) rows.push(row);
+
+                if (rows.length > 3) size--;
+                else break;
+
+            } while (size > 16);
+
+            rows.forEach((row, i) => {
+
+                const y =
+                    674 +
+                    (i - (rows.length - 1) / 2) *
+                    (size + 7);
+
+                drawText(row, 485, y, size, 690, "italic");
+
+            });
+        }
+
+        // Завантаження чистого шаблону грамоти
+
+        const img = new Image();
+
+        img.onload = () => {
+
+            ctx.drawImage(
+                img,
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+            // Ім’я гравця
+
+            drawText(
+                player.name || "Гравець",
+                490, 451, 70, 720
+            );
+
+            // Назва номінації
+
+            drawText(
+                award.name,
+                484, 565, 48, 645
+            );
+
+            // За що отримано нагороду
+
+            drawReason(award.reason);
+
+            // Статистика гравця
+
+            const metrics = [
+                [
+                    stats.dreams,
+                    203,
+                    ["Здійснено", "мрій"]
+                ],
+                [
+                    stats.products,
+                    473,
+                    ["Банківських", "продуктів"]
+                ],
+                [
+                    stats.career,
+                    750,
+                    ["Рівень", "кар’єри"]
+                ]
+            ];
+
+            metrics.forEach(([value, x, labels]) => {
+
+                drawText(value, x, 862, 39, 190);
+
+                drawText(labels[0], x, 895, 23, 220);
+
+                drawText(labels[1], x, 919, 23, 220);
+
+            });
+
+            resolve(true);
         };
-        const img=new Image();img.onload=()=>render(img);img.onerror=()=>render(null);img.src="assets/certificate_approved.png";
+
+        img.onerror = () => {
+
+            ctx.fillStyle = "#fff9e8";
+
+            ctx.fillRect(
+                0, 0,
+                canvas.width,
+                canvas.height
+            );
+
+            drawText(
+                "Не вдалося завантажити шаблон грамоти",
+                745, 527, 38, 1300
+            );
+
+            resolve(false);
+        };
+
+        img.src = "assets/certificate_template.png";
+
     });
 }
 function cvDownloadCertificate(canvas){const a=document.createElement("a");a.download="CV-ZHYTTIA-грамота.png";a.href=canvas.toDataURL("image/png");a.click();}
