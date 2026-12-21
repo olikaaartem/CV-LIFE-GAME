@@ -17065,17 +17065,16 @@ OUTER_CARD_DECKS.fate = [
 
     effects: {
         money: -20000,
-        knowledge: 5,
+        knowledge: -5,
         energy: -10,
         reputation: -5
     },
 
     resultText:
-        "💰 -20 000 грн | 🧠 +5 знань | ⚡ -10 енергії | ⭐ -5 репутації",
+        "💰 -20 000 грн | 🧠 -5 знань | ⚡ -10 енергії | ⭐ -5 репутації",
 
     insuranceProtection: {
-        product:
-            "home_insurance",
+          product: "home_insurance"
 
         refundMoney:
             4000,
@@ -17271,7 +17270,7 @@ OUTER_CARD_DECKS.fate = [
         id: "fate-15",
         number: 15,
 
-        title: "ДТП",
+        title: "ДТП за кордоном"",
 
         story:
             "Ви потрапили в дорожньо-транспортну пригоду. Потрібно вирішити питання з поліцією, страховою та ремонтом авто.",
@@ -17286,8 +17285,12 @@ OUTER_CARD_DECKS.fate = [
             reputation: -10
         },
 
-        resultText:
-            "💰 -15 000 грн | 🧠 -10 знань | ⚡ -15 енергії | ⭐ -10 репутації"
+               resultText:
+            "💰 -15 000 грн | 🧠 -10 знань | ⚡ -15 енергії | ⭐ -10 репутації",
+
+        insuranceProtection: {
+            product: "green_card"
+        }
     },
 
 
@@ -17342,8 +17345,12 @@ OUTER_CARD_DECKS.fate = [
             reputation: -5
         },
 
-        resultText:
-            "💰 -15 000 грн | 🧠 -10 знань | ⚡ -10 енергії | ⭐ -5 репутації"
+       resultText:
+            "💰 -15 000 грн | 🧠 -10 знань | ⚡ -10 енергії | ⭐ -5 репутації",
+
+        insuranceProtection: {
+            product: "varta_247"
+        }
     },
 
 
