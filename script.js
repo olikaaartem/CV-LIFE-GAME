@@ -2405,13 +2405,11 @@ function hasFinalCareerLevel(
 /* =========================================================
    13. СТАРТОВИЙ ЕКРАН
 ========================================================= */
-
 function showStartScreen() {
+
     stopIntroNarration();
 
-    gameState.phase =
-        "start";
-
+    gameState.phase = "start";
 
     setScreen(`
 
@@ -2431,7 +2429,6 @@ function showStartScreen() {
                 >
                     ПОЧАТИ ГРУ
                 </button>
-                ${cvReadCheckpoint()&&!CV_TEST_MODE?'<button id="cvResumeButton" class="secondary-game-btn">ПРОДОВЖИТИ ЗБЕРЕЖЕНУ ГРУ</button>':""}
 
             </div>
 
@@ -2439,20 +2436,20 @@ function showStartScreen() {
 
     `);
 
-
     document
-        .getElementById(
-            "startGameButton"
-        )
-        .addEventListener(
-            "click",
-            () => {
-                if(!CV_TEST_MODE&&cvReadCheckpoint()&&!window.confirm("Почати нову гру? Збережена партія буде видалена."))return;
-                cvClearCheckpoint();cvStartMusic();startIntroNarration();showModeScreen();
-            }
-        );
+        .getElementById("startGameButton")
+        .addEventListener("click", () => {
 
-    document.getElementById("cvResumeButton")?.addEventListener("click",cvResumeCheckpoint);
+            cvClearCheckpoint();
+
+            cvStartMusic();
+
+            startIntroNarration();
+
+            showModeScreen();
+
+        });
+
 }
 
 
@@ -29817,7 +29814,7 @@ function validateGameData() {
    Збереження налаштувань у браузері.
 ========================================================= */
 
-const CV_SOUND_KEY = "cv-life-audio-v1";
+const CV_SOUND_KEY = "cv-life-audio-v2";
 const CV_SAVE_KEY = "cv-life-progress-v1";
 
 const CV_TEST_MODE = (() => {
